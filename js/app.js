@@ -110,6 +110,10 @@ function renderBlocks(blocks) {
         return `<ul>${(block.items || []).map((item) => `<li>${esc(item)}</li>`).join("")}</ul>`;
       }
       if (block.type === "note") return `<p class="callout">${esc(block.text)}</p>`;
+      if (block.type === "img" && block.src) {
+        const caption = block.caption ? `<figcaption>${esc(block.caption)}</figcaption>` : "";
+        return `<figure class="figure"><img src="${esc(block.src)}" alt="${esc(block.caption || "Схема из методички")}">${caption}</figure>`;
+      }
       return `<p>${esc(block.text)}</p>`;
     })
     .join("");
