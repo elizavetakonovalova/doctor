@@ -177,6 +177,10 @@ button {
   border-color: #b7cfcb;
 }
 
+.tile.is-block {
+  min-height: 0;
+}
+
 .tile-count {
   font-family: var(--serif);
   font-size: 36px;

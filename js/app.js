@@ -16,9 +16,17 @@ const study = {
   locked: false,
   correct: 0,
   ticket: null,
+  block: "",
 };
 
 let renderToken = 0;
+
+function ruCount(count, one, few, many) {
+  const mod10 = count % 10;
+  const mod100 = count % 100;
+  const word = mod10 === 1 && mod100 !== 11 ? one : mod10 >= 2 && mod10 <= 4 && (mod100 < 12 || mod100 > 14) ? few : many;
+  return `${count} ${word}`;
+}
 
 function esc(value) {
   return String(value ?? "")
@@ -69,6 +77,7 @@ function rememberScope(route) {
   study.locked = false;
   study.correct = 0;
   study.ticket = null;
+  study.block = "";
 }
 
 function drawNav(route, course, topic) {
@@ -180,8 +189,8 @@ function drawCourse(course) {
 function drawHub(course, topic, materials) {
   const sections = [
     ["knowledge", "База знаний", materials.notes.length, "Конспекты этой темы"],
-    ["cards", "Карточки", materials.cards.length + materials.questions.length, "Конспект и вопросы теста. Выученные можно скрыть"],
-    ["tests", "Тесты", materials.questions.length, "Вопросы с вариантами ответа"],
+    ["cards", "Карточки", materials.cards.length + materials.questions.length, materials.blocks.length ? "Вопросы по блокам. Выученные можно скрыть" : "Конспект и вопросы теста. Выученные можно скрыть"],
+    ["tests", "Тесты", materials.questions.length, materials.blocks.length ? "Вопросы по блокам, с проверкой ответа" : "Вопросы с вариантами ответа"],
     ["tickets", "Билеты", materials.tickets.length, "Устные вопросы и опора для ответа"],
   ];
   view.innerHTML = `
@@ -270,20 +279,82 @@ function clearCardAnswer() {
   study.cardLocked = false;
 }
 
-function studyDeck(materials) {
-  const notes = materials.cards.map((card, index) => ({
-    id: card.id || `c:${index}:${card.front}`,
-    front: card.front,
-    back: card.back,
-    topic: card.topic || "",
-  }));
-  return materials.questions.map(questionCard).concat(notes);
+function studyDeck(materials, block) {
+  const from = block ? block.from - 1 : 0;
+  const to = block ? block.to : materials.questions.length;
+  const tags = block ? new Set(block.cards || []) : null;
+  const notes = materials.cards
+    .map((card, index) => ({
+      id: card.id || `c:${index}:${card.front}`,
+      front: card.front,
+      back: card.back,
+      topic: card.topic || "",
+    }))
+    .filter((card) => !tags || tags.has(card.topic));
+  const questions = materials.questions.slice(from, to).map((item, offset) => questionCard(item, from + offset));
+  return questions.concat(notes);
 }
 
-function drawCards(topic, materials) {
-  const deck = studyDeck(materials);
+function openStudyBlock(id) {
+  if (study.block === id) return;
+  study.block = id;
+  study.card = 0;
+  study.flipped = false;
+  study.trail = [];
+  study.revealId = "";
+  clearCardAnswer();
+  study.quiz = 0;
+  study.picked = [];
+  study.locked = false;
+  study.correct = 0;
+}
+
+function drawBlockPicker(course, topic, materials, section) {
+  study.block = "";
+  const heading = section === "tests" ? "Тест" : "Карточки";
+  const hint = section === "tests"
+    ? "Выберите блок. Внутри только его вопросы, в том же порядке, что в файле."
+    : "Выберите блок. Так не нужно учить все вопросы сразу.";
+  const tiles = materials.blocks
+    .map((block) => {
+      const questions = block.to - block.from + 1;
+      const deck = section === "tests"
+        ? materials.questions.slice(block.from - 1, block.to)
+        : studyDeck(materials, block);
+      const hidden = section === "tests" ? 0 : deck.filter((card) => study.known.has(card.id)).length;
+      const left = deck.length - hidden;
+      const shorts = section === "cards" ? deck.length - questions : 0;
+      const hint = `${block.lead || ""} ${ruCount(questions, "вопрос", "вопроса", "вопросов")}${shorts ? ` и ${ruCount(shorts, "короткая карточка", "короткие карточки", "коротких карточек")}` : ""}.${hidden ? ` Выучено ${hidden}.` : ""}`;
+      return `
+        <a class="tile is-block" href="${topicHref(course.id, topic.id, section)}/${encodeURIComponent(block.id)}">
+          <span class="tile-count">${left}</span>
+          <span class="tile-label">${esc(block.title)}</span>
+          <span class="tile-hint">${esc(hint)}</span>
+        </a>`;
+    })
+    .join("");
+  view.innerHTML = `
+    ${pageHead(topic.title, heading, hint)}
+    <section class="tiles">${tiles}</section>`;
+}
+
+function releaseDeck(known, deck) {
+  deck.forEach((card) => known.delete(card.id));
+  saveKnown(study.scope, known);
+}
+
+function drawCards(course, topic, materials, blockId) {
+  if (materials.blocks.length && !materials.blocks.some((block) => block.id === blockId)) {
+    drawBlockPicker(course, topic, materials, "cards");
+    return;
+  }
+  const block = materials.blocks.find((item) => item.id === blockId) || null;
+  if (block) openStudyBlock(block.id);
+  const deck = studyDeck(materials, block);
+  const back = block ? `<a class="back" href="${topicHref(course.id, topic.id, "cards")}">Все блоки</a>` : "";
   if (!deck.length) {
     view.innerHTML = `
+      ${back}
       ${pageHead(topic.title, "Карточки", "")}
       ${emptyState("Карточек пока нет", "Добавьте их в cards.json этой темы.")}`;
     return;
@@ -293,7 +364,8 @@ function drawCards(topic, materials) {
   const visible = deck.filter((card) => !known.has(card.id));
   if (!visible.length) {
     view.innerHTML = `
-      ${pageHead(topic.title, "Карточки", "Все карточки этой темы отмечены как выученные.")}
+      ${back}
+      ${pageHead(block ? block.title : topic.title, "Карточки", "Все карточки этого блока отмечены как выученные.")}
       <section class="panel result">
         <p class="result-score">${deck.length}</p>
         <p>Они скрыты и больше не попадаются.</p>
@@ -303,8 +375,7 @@ function drawCards(topic, materials) {
         </div>
       </section>`;
     document.getElementById("cards-reset").addEventListener("click", () => {
-      known.clear();
-      saveKnown(study.scope, known);
+      releaseDeck(known, deck);
       study.card = 0;
       study.trail = [];
       study.flipped = false;
@@ -331,6 +402,7 @@ function drawCards(topic, materials) {
   const index = Math.min(study.card, visible.length - 1);
   study.card = index;
   const card = visible[index];
+  const hiddenHere = deck.length - visible.length;
   const compact = card.front.length > 180 ? " is-compact" : "";
   const choice = Array.isArray(card.options) && card.options.length > 0;
   const answers = card.answers || [];
@@ -364,15 +436,16 @@ function drawCards(topic, materials) {
          </span>
        </button>`;
   view.innerHTML = `
-    ${pageHead(topic.title, "Карточки", choice ? (multi ? "Отметьте все верные варианты и нажмите «Проверить»." : "Выберите вариант. Сразу будет видно, верный он или нет.") : "Переверните карточку. «Знаю» скрывает её, «Не знаю» оставляет в колоде.")}
-    <p class="progress-label">${esc(card.topic || topic.title)} · ${index + 1} из ${visible.length}${known.size ? ` · скрыто ${known.size}` : ""}</p>
+    ${back}
+    ${pageHead(block ? block.title : topic.title, "Карточки", choice ? (multi ? "Отметьте все верные варианты и нажмите «Проверить»." : "Выберите вариант. Сразу будет видно, верный он или нет.") : "Переверните карточку. «Знаю» скрывает её, «Не знаю» оставляет в колоде.")}
+    <p class="progress-label">${esc(card.topic || topic.title)} · ${index + 1} из ${visible.length}${hiddenHere ? ` · скрыто ${hiddenHere}` : ""}</p>
     ${choiceBlock}
     <div class="row">
       <button class="btn" type="button" id="card-prev" ${study.trail.length ? "" : "disabled"}>Назад</button>
       <button class="btn btn-miss" type="button" id="card-miss">Не знаю</button>
       <button class="btn btn-know" type="button" id="card-know">Знаю</button>
     </div>
-    ${known.size ? `<div class="row"><button class="btn" type="button" id="cards-reset">Вернуть скрытые (${known.size})</button></div>` : ""}`;
+    ${hiddenHere ? `<div class="row"><button class="btn" type="button" id="cards-reset">Вернуть скрытые (${hiddenHere})</button></div>` : ""}`;
   const flashcard = document.getElementById("flashcard");
   if (flashcard) {
     flashcard.addEventListener("click", () => {
@@ -432,8 +505,7 @@ function drawCards(topic, materials) {
   const reset = document.getElementById("cards-reset");
   if (reset) {
     reset.addEventListener("click", () => {
-      known.clear();
-      saveKnown(study.scope, known);
+      releaseDeck(known, deck);
       study.card = 0;
       study.trail = [];
       study.flipped = false;
@@ -453,17 +525,27 @@ function sameAnswers(picked, answers) {
   return answers.every((index) => chosen.has(index));
 }
 
-function drawTests(topic, materials) {
-  const total = materials.questions.length;
+function drawTests(course, topic, materials, blockId) {
+  if (materials.blocks.length && !materials.blocks.some((block) => block.id === blockId)) {
+    drawBlockPicker(course, topic, materials, "tests");
+    return;
+  }
+  const block = materials.blocks.find((item) => item.id === blockId) || null;
+  if (block) openStudyBlock(block.id);
+  const questions = block ? materials.questions.slice(block.from - 1, block.to) : materials.questions;
+  const total = questions.length;
+  const back = block ? `<a class="back" href="${topicHref(course.id, topic.id, "tests")}">Все блоки</a>` : "";
   if (!total) {
     view.innerHTML = `
+      ${back}
       ${pageHead(topic.title, "Тест", "")}
       ${emptyState("Вопросов пока нет", "Добавьте их в questions.json этой темы.")}`;
     return;
   }
   if (study.quiz >= total) {
     view.innerHTML = `
-      ${pageHead(topic.title, "Тест пройден", "Это самопроверка по этой теме.")}
+      ${back}
+      ${pageHead(block ? block.title : topic.title, "Тест пройден", "Это самопроверка по этому блоку.")}
       <section class="panel result">
         <p class="result-score">${study.correct} из ${total}</p>
         <button class="btn btn-primary" type="button" id="quiz-restart">Пройти ещё раз</button>
@@ -477,7 +559,7 @@ function drawTests(topic, materials) {
     });
     return;
   }
-  const item = materials.questions[study.quiz];
+  const item = questions[study.quiz];
   const answers = answerList(item);
   const multi = answers.length > 1;
   const picked = Array.isArray(study.picked) ? study.picked : [];
@@ -485,7 +567,8 @@ function drawTests(topic, materials) {
   const right = locked && sameAnswers(picked, answers);
   const theory = item.theory || item.explain || "";
   view.innerHTML = `
-    ${pageHead(topic.title, "Тест", multi ? "Верных вариантов несколько. После ошибки откроется объяснение." : "Один верный вариант. После ошибки откроется объяснение.")}
+    ${back}
+    ${pageHead(block ? block.title : topic.title, "Тест", multi ? "Верных вариантов несколько. После ошибки откроется объяснение." : "Один верный вариант. После ошибки откроется объяснение.")}
     <p class="progress-label">Вопрос ${study.quiz + 1} из ${total} · верно ${study.correct}</p>
     <div class="quiz-progress"><span style="width: ${Math.round((study.quiz / total) * 100)}%"></span></div>
     <p class="quiz-prompt">${esc(item.q)}</p>
@@ -612,8 +695,8 @@ async function render() {
       if (token !== renderToken) return;
       drawNav(route, course, topic);
       if (route.section === "knowledge") drawKnowledge(course, topic, materials, route.noteId);
-      else if (route.section === "cards") drawCards(topic, materials);
-      else if (route.section === "tests") drawTests(topic, materials);
+      else if (route.section === "cards") drawCards(course, topic, materials, route.noteId);
+      else if (route.section === "tests") drawTests(course, topic, materials, route.noteId);
       else if (route.section === "tickets") drawTickets(topic, materials);
       else drawHub(course, topic, materials);
     }

@@ -33,17 +33,19 @@ const Library = (() => {
     },
     async materials(courseId, topicId) {
       const dir = topicDir(courseId, topicId);
-      const [notes, cards, questions, tickets] = await Promise.all([
+      const [notes, cards, questions, tickets, blocks] = await Promise.all([
         load(`${dir}/notes.json`),
         load(`${dir}/cards.json`),
         load(`${dir}/questions.json`),
         load(`${dir}/tickets.json`),
+        load(`${dir}/blocks.json`),
       ]);
       return {
         notes: Array.isArray(notes) ? notes : [],
         cards: Array.isArray(cards) ? cards : [],
         questions: Array.isArray(questions) ? questions : [],
         tickets: Array.isArray(tickets) ? tickets : [],
+        blocks: Array.isArray(blocks) ? blocks : [],
       };
     },
   };
