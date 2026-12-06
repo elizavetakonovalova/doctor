@@ -529,7 +529,36 @@ button {
 }
 
 .flashcard {
-  height: 280px;
+  height: min(68vh, 520px);
+}
+
+.flash-side {
+  overflow: auto;
+}
+
+.flash-text {
+  white-space: pre-wrap;
+}
+
+.flash-text.is-compact {
+  font-size: 18px;
+}
+
+.btn-know {
+  background: var(--teal-deep);
+  color: #f6f3ea;
+  border-color: var(--teal-deep);
+}
+
+.btn-miss {
+  background: #f8ece6;
+  border-color: #c45c26;
+  color: #8a3d12;
+}
+
+.btn:disabled {
+  opacity: 0.45;
+  cursor: default;
 }
 
 .quiz-options .option {

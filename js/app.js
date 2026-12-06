@@ -6,6 +6,9 @@ const study = {
   scope: "",
   card: 0,
   flipped: false,
+  trail: [],
+  revealId: "",
+  known: new Set(),
   quiz: 0,
   picked: [],
   locked: false,
@@ -54,6 +57,9 @@ function rememberScope(route) {
   study.scope = scope;
   study.card = 0;
   study.flipped = false;
+  study.trail = [];
+  study.revealId = "";
+  study.known = loadKnown(scope);
   study.quiz = 0;
   study.picked = [];
   study.locked = false;
@@ -170,7 +176,7 @@ function drawCourse(course) {
 function drawHub(course, topic, materials) {
   const sections = [
     ["knowledge", "База знаний", materials.notes.length, "Конспекты этой темы"],
-    ["cards", "Карточки", materials.cards.length, "Короткие вопросы для самопроверки"],
+    ["cards", "Карточки", materials.cards.length + materials.questions.length, "Конспект и вопросы теста. Выученные можно скрыть"],
     ["tests", "Тесты", materials.questions.length, "Вопросы с вариантами ответа"],
     ["tickets", "Билеты", materials.tickets.length, "Устные вопросы и опора для ответа"],
   ];
@@ -226,46 +232,152 @@ function drawKnowledge(course, topic, materials, noteId) {
     ${list}`;
 }
 
+function loadKnown(scope) {
+  try {
+    const parsed = JSON.parse(localStorage.getItem(`doctor-known:${scope}`) || "[]");
+    return new Set(Array.isArray(parsed) ? parsed.filter((id) => typeof id === "string") : []);
+  } catch (error) {
+    return new Set();
+  }
+}
+
+function saveKnown(scope, known) {
+  localStorage.setItem(`doctor-known:${scope}`, JSON.stringify([...known]));
+}
+
+function questionCard(item, index) {
+  const answers = answerList(item);
+  const options = item.options || [];
+  const correct = answers.map((optionIndex) => options[optionIndex]).filter(Boolean);
+  const front = options.length
+    ? `${item.q}\n\n${options.map((option, optionIndex) => `${optionIndex + 1}. ${option}`).join("\n")}`
+    : item.q;
+  const why = item.theory || item.explain || "";
+  return {
+    id: `q:${index}:${item.q}`,
+    front,
+    back: why ? `Верно: ${correct.join("; ")}\n\n${why}` : `Верно: ${correct.join("; ")}`,
+    topic: "Контроль",
+  };
+}
+
+function studyDeck(materials) {
+  const notes = materials.cards.map((card, index) => ({
+    id: card.id || `c:${index}:${card.front}`,
+    front: card.front,
+    back: card.back,
+    topic: card.topic || "",
+  }));
+  return materials.questions.map(questionCard).concat(notes);
+}
+
 function drawCards(topic, materials) {
-  if (!materials.cards.length) {
+  const deck = studyDeck(materials);
+  if (!deck.length) {
     view.innerHTML = `
       ${pageHead(topic.title, "Карточки", "")}
       ${emptyState("Карточек пока нет", "Добавьте их в cards.json этой темы.")}`;
     return;
   }
-  const index = Math.min(study.card, materials.cards.length - 1);
-  const card = materials.cards[index];
+  const known = study.known instanceof Set ? study.known : new Set();
+  study.known = known;
+  const visible = deck.filter((card) => !known.has(card.id));
+  if (!visible.length) {
+    view.innerHTML = `
+      ${pageHead(topic.title, "Карточки", "Все карточки этой темы отмечены как выученные.")}
+      <section class="panel result">
+        <p class="result-score">${deck.length}</p>
+        <p>Они скрыты и больше не попадаются.</p>
+        <div class="row">
+          <button class="btn" type="button" id="card-prev" ${study.trail.length ? "" : "disabled"}>Назад</button>
+          <button class="btn" type="button" id="cards-reset">Вернуть все карточки</button>
+        </div>
+      </section>`;
+    document.getElementById("cards-reset").addEventListener("click", () => {
+      known.clear();
+      saveKnown(study.scope, known);
+      study.card = 0;
+      study.trail = [];
+      study.flipped = false;
+      render();
+    });
+    document.getElementById("card-prev").addEventListener("click", () => {
+      const previous = study.trail.pop();
+      if (!previous) return;
+      known.delete(previous);
+      saveKnown(study.scope, known);
+      study.revealId = previous;
+      study.flipped = false;
+      render();
+    });
+    return;
+  }
+  if (study.revealId) {
+    const revealed = visible.findIndex((card) => card.id === study.revealId);
+    if (revealed >= 0) study.card = revealed;
+    study.revealId = "";
+  }
+  const index = Math.min(study.card, visible.length - 1);
+  study.card = index;
+  const card = visible[index];
+  const compact = card.front.length > 180 ? " is-compact" : "";
   view.innerHTML = `
-    ${pageHead(topic.title, "Карточки", "Ответьте вслух, затем переверните карточку.")}
-    <p class="progress-label">${esc(card.topic || topic.title)} · ${index + 1} из ${materials.cards.length}</p>
+    ${pageHead(topic.title, "Карточки", "Переверните карточку. «Знаю» скрывает её, «Не знаю» оставляет в колоде.")}
+    <p class="progress-label">${esc(card.topic || topic.title)} · ${index + 1} из ${visible.length}${known.size ? ` · скрыто ${known.size}` : ""}</p>
     <button class="flashcard${study.flipped ? " is-flipped" : ""}" type="button" id="flashcard" aria-pressed="${study.flipped}">
       <span class="flash-side" data-side="front">
         <span class="flash-kicker">Вопрос</span>
-        <span class="flash-text">${esc(card.front)}</span>
+        <span class="flash-text${compact}">${esc(card.front)}</span>
       </span>
       <span class="flash-side" data-side="back">
         <span class="flash-kicker">Ответ</span>
-        <span class="flash-text flash-text-answer">${esc(card.back)}</span>
+        <span class="flash-text flash-text-answer${compact}">${esc(card.back)}</span>
       </span>
     </button>
     <div class="row">
-      <button class="btn" type="button" id="card-prev">Назад</button>
-      <button class="btn btn-primary" type="button" id="card-next">Дальше</button>
-    </div>`;
+      <button class="btn" type="button" id="card-prev" ${study.trail.length ? "" : "disabled"}>Назад</button>
+      <button class="btn btn-miss" type="button" id="card-miss">Не знаю</button>
+      <button class="btn btn-know" type="button" id="card-know">Знаю</button>
+    </div>
+    ${known.size ? `<div class="row"><button class="btn" type="button" id="cards-reset">Вернуть скрытые (${known.size})</button></div>` : ""}`;
   document.getElementById("flashcard").addEventListener("click", () => {
     study.flipped = !study.flipped;
     render();
   });
   document.getElementById("card-prev").addEventListener("click", () => {
-    study.card = (index - 1 + materials.cards.length) % materials.cards.length;
+    const previous = study.trail.pop();
+    if (!previous) return;
+    known.delete(previous);
+    saveKnown(study.scope, known);
+    study.revealId = previous;
     study.flipped = false;
     render();
   });
-  document.getElementById("card-next").addEventListener("click", () => {
-    study.card = (index + 1) % materials.cards.length;
+  document.getElementById("card-miss").addEventListener("click", () => {
+    study.trail.push(card.id);
+    study.card = (index + 1) % visible.length;
     study.flipped = false;
     render();
   });
+  document.getElementById("card-know").addEventListener("click", () => {
+    study.trail.push(card.id);
+    known.add(card.id);
+    saveKnown(study.scope, known);
+    study.flipped = false;
+    if (index >= visible.length - 1) study.card = 0;
+    render();
+  });
+  const reset = document.getElementById("cards-reset");
+  if (reset) {
+    reset.addEventListener("click", () => {
+      known.clear();
+      saveKnown(study.scope, known);
+      study.card = 0;
+      study.trail = [];
+      study.flipped = false;
+      render();
+    });
+  }
 }
 
 function answerList(item) {
