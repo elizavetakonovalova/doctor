@@ -9,6 +9,8 @@ const study = {
   trail: [],
   revealId: "",
   known: new Set(),
+  cardPicked: [],
+  cardLocked: false,
   quiz: 0,
   picked: [],
   locked: false,
@@ -60,6 +62,8 @@ function rememberScope(route) {
   study.trail = [];
   study.revealId = "";
   study.known = loadKnown(scope);
+  study.cardPicked = [];
+  study.cardLocked = false;
   study.quiz = 0;
   study.picked = [];
   study.locked = false;
@@ -249,16 +253,21 @@ function questionCard(item, index) {
   const answers = answerList(item);
   const options = item.options || [];
   const correct = answers.map((optionIndex) => options[optionIndex]).filter(Boolean);
-  const front = options.length
-    ? `${item.q}\n\n${options.map((option, optionIndex) => `${optionIndex + 1}. ${option}`).join("\n")}`
-    : item.q;
   const why = item.theory || item.explain || "";
   return {
     id: `q:${index}:${item.q}`,
-    front,
+    front: item.q,
     back: why ? `Верно: ${correct.join("; ")}\n\n${why}` : `Верно: ${correct.join("; ")}`,
     topic: "Контроль",
+    options,
+    answers,
+    theory: why,
   };
+}
+
+function clearCardAnswer() {
+  study.cardPicked = [];
+  study.cardLocked = false;
 }
 
 function studyDeck(materials) {
@@ -299,6 +308,7 @@ function drawCards(topic, materials) {
       study.card = 0;
       study.trail = [];
       study.flipped = false;
+      clearCardAnswer();
       render();
     });
     document.getElementById("card-prev").addEventListener("click", () => {
@@ -308,6 +318,7 @@ function drawCards(topic, materials) {
       saveKnown(study.scope, known);
       study.revealId = previous;
       study.flipped = false;
+      clearCardAnswer();
       render();
     });
     return;
@@ -321,29 +332,77 @@ function drawCards(topic, materials) {
   study.card = index;
   const card = visible[index];
   const compact = card.front.length > 180 ? " is-compact" : "";
+  const choice = Array.isArray(card.options) && card.options.length > 0;
+  const answers = card.answers || [];
+  const multi = answers.length > 1;
+  const picked = Array.isArray(study.cardPicked) ? study.cardPicked : [];
+  const locked = Boolean(study.cardLocked);
+  const right = locked && sameAnswers(picked, answers);
+  const choiceBlock = choice
+    ? `<p class="quiz-prompt">${esc(card.front)}</p>
+       <div class="quiz-options">
+         ${card.options
+           .map((option, optionIndex) => {
+             let cls = "";
+             if (locked && answers.includes(optionIndex)) cls = " is-right";
+             else if (locked && picked.includes(optionIndex)) cls = " is-wrong";
+             else if (!locked && picked.includes(optionIndex)) cls = " is-picked";
+             return `<button type="button" class="option${cls}" data-index="${optionIndex}" ${locked ? "disabled" : ""}>${esc(option)}</button>`;
+           })
+           .join("")}
+       </div>
+       ${locked && !right && card.theory ? `<section class="theory"><p class="theory-kicker">Почему так</p><p>${esc(card.theory)}</p></section>` : ""}
+       ${!locked && multi ? `<div class="row"><button class="btn btn-primary" type="button" id="card-check">Проверить</button></div>` : ""}`
+    : `<button class="flashcard${study.flipped ? " is-flipped" : ""}" type="button" id="flashcard" aria-pressed="${study.flipped}">
+         <span class="flash-side" data-side="front">
+           <span class="flash-kicker">Вопрос</span>
+           <span class="flash-text${compact}">${esc(card.front)}</span>
+         </span>
+         <span class="flash-side" data-side="back">
+           <span class="flash-kicker">Ответ</span>
+           <span class="flash-text flash-text-answer${compact}">${esc(card.back)}</span>
+         </span>
+       </button>`;
   view.innerHTML = `
-    ${pageHead(topic.title, "Карточки", "Переверните карточку. «Знаю» скрывает её, «Не знаю» оставляет в колоде.")}
+    ${pageHead(topic.title, "Карточки", choice ? (multi ? "Отметьте все верные варианты и нажмите «Проверить»." : "Выберите вариант. Сразу будет видно, верный он или нет.") : "Переверните карточку. «Знаю» скрывает её, «Не знаю» оставляет в колоде.")}
     <p class="progress-label">${esc(card.topic || topic.title)} · ${index + 1} из ${visible.length}${known.size ? ` · скрыто ${known.size}` : ""}</p>
-    <button class="flashcard${study.flipped ? " is-flipped" : ""}" type="button" id="flashcard" aria-pressed="${study.flipped}">
-      <span class="flash-side" data-side="front">
-        <span class="flash-kicker">Вопрос</span>
-        <span class="flash-text${compact}">${esc(card.front)}</span>
-      </span>
-      <span class="flash-side" data-side="back">
-        <span class="flash-kicker">Ответ</span>
-        <span class="flash-text flash-text-answer${compact}">${esc(card.back)}</span>
-      </span>
-    </button>
+    ${choiceBlock}
     <div class="row">
       <button class="btn" type="button" id="card-prev" ${study.trail.length ? "" : "disabled"}>Назад</button>
       <button class="btn btn-miss" type="button" id="card-miss">Не знаю</button>
       <button class="btn btn-know" type="button" id="card-know">Знаю</button>
     </div>
     ${known.size ? `<div class="row"><button class="btn" type="button" id="cards-reset">Вернуть скрытые (${known.size})</button></div>` : ""}`;
-  document.getElementById("flashcard").addEventListener("click", () => {
-    study.flipped = !study.flipped;
-    render();
+  const flashcard = document.getElementById("flashcard");
+  if (flashcard) {
+    flashcard.addEventListener("click", () => {
+      study.flipped = !study.flipped;
+      render();
+    });
+  }
+  document.querySelectorAll(".quiz-options .option").forEach((button) => {
+    button.addEventListener("click", () => {
+      if (study.cardLocked) return;
+      const optionIndex = Number(button.dataset.index);
+      if (!multi) {
+        study.cardPicked = [optionIndex];
+        study.cardLocked = true;
+        render();
+        return;
+      }
+      study.cardPicked = picked.includes(optionIndex)
+        ? picked.filter((value) => value !== optionIndex)
+        : picked.concat(optionIndex);
+      render();
+    });
   });
+  const check = document.getElementById("card-check");
+  if (check) {
+    check.addEventListener("click", () => {
+      study.cardLocked = true;
+      render();
+    });
+  }
   document.getElementById("card-prev").addEventListener("click", () => {
     const previous = study.trail.pop();
     if (!previous) return;
@@ -351,12 +410,14 @@ function drawCards(topic, materials) {
     saveKnown(study.scope, known);
     study.revealId = previous;
     study.flipped = false;
+    clearCardAnswer();
     render();
   });
   document.getElementById("card-miss").addEventListener("click", () => {
     study.trail.push(card.id);
     study.card = (index + 1) % visible.length;
     study.flipped = false;
+    clearCardAnswer();
     render();
   });
   document.getElementById("card-know").addEventListener("click", () => {
@@ -364,6 +425,7 @@ function drawCards(topic, materials) {
     known.add(card.id);
     saveKnown(study.scope, known);
     study.flipped = false;
+    clearCardAnswer();
     if (index >= visible.length - 1) study.card = 0;
     render();
   });
@@ -375,6 +437,7 @@ function drawCards(topic, materials) {
       study.card = 0;
       study.trail = [];
       study.flipped = false;
+      clearCardAnswer();
       render();
     });
   }
