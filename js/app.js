@@ -7,7 +7,8 @@ const study = {
   card: 0,
   flipped: false,
   quiz: 0,
-  picked: null,
+  picked: [],
+  locked: false,
   correct: 0,
   ticket: null,
 };
@@ -54,7 +55,8 @@ function rememberScope(route) {
   study.card = 0;
   study.flipped = false;
   study.quiz = 0;
-  study.picked = null;
+  study.picked = [];
+  study.locked = false;
   study.correct = 0;
   study.ticket = null;
 }
@@ -266,6 +268,16 @@ function drawCards(topic, materials) {
   });
 }
 
+function answerList(item) {
+  return Array.isArray(item.answer) ? item.answer : [item.answer];
+}
+
+function sameAnswers(picked, answers) {
+  if (picked.length !== answers.length) return false;
+  const chosen = new Set(picked);
+  return answers.every((index) => chosen.has(index));
+}
+
 function drawTests(topic, materials) {
   const total = materials.questions.length;
   if (!total) {
@@ -283,16 +295,22 @@ function drawTests(topic, materials) {
       </section>`;
     document.getElementById("quiz-restart").addEventListener("click", () => {
       study.quiz = 0;
-      study.picked = null;
+      study.picked = [];
+      study.locked = false;
       study.correct = 0;
       render();
     });
     return;
   }
   const item = materials.questions[study.quiz];
-  const locked = study.picked !== null;
+  const answers = answerList(item);
+  const multi = answers.length > 1;
+  const picked = Array.isArray(study.picked) ? study.picked : [];
+  const locked = study.locked;
+  const right = locked && sameAnswers(picked, answers);
+  const theory = item.theory || item.explain || "";
   view.innerHTML = `
-    ${pageHead(topic.title, "Тест", "Один верный вариант. Пояснение откроется сразу.")}
+    ${pageHead(topic.title, "Тест", multi ? "Верных вариантов несколько. После ошибки откроется объяснение." : "Один верный вариант. После ошибки откроется объяснение.")}
     <p class="progress-label">Вопрос ${study.quiz + 1} из ${total} · верно ${study.correct}</p>
     <div class="quiz-progress"><span style="width: ${Math.round((study.quiz / total) * 100)}%"></span></div>
     <p class="quiz-prompt">${esc(item.q)}</p>
@@ -300,26 +318,46 @@ function drawTests(topic, materials) {
       ${(item.options || [])
         .map((option, index) => {
           let cls = "";
-          if (locked && index === item.answer) cls = " is-right";
-          else if (locked && index === study.picked) cls = " is-wrong";
+          if (locked && answers.includes(index)) cls = " is-right";
+          else if (locked && picked.includes(index)) cls = " is-wrong";
+          else if (!locked && picked.includes(index)) cls = " is-picked";
           return `<button type="button" class="option${cls}" data-index="${index}" ${locked ? "disabled" : ""}>${esc(option)}</button>`;
         })
         .join("")}
     </div>
-    ${locked ? `<p class="callout">${esc(item.explain || "")}</p><button class="btn btn-primary" type="button" id="quiz-next">${study.quiz === total - 1 ? "К результату" : "Дальше"}</button>` : ""}`;
+    ${locked && !right && theory ? `<section class="theory"><p class="theory-kicker">Почему так</p><p>${esc(theory)}</p></section>` : ""}
+    ${!locked && multi ? `<div class="row"><button class="btn btn-primary" type="button" id="quiz-check">Проверить</button></div>` : ""}
+    ${locked ? `<div class="row"><button class="btn btn-primary" type="button" id="quiz-next">${study.quiz === total - 1 ? "К результату" : "Дальше"}</button></div>` : ""}`;
   document.querySelectorAll(".option").forEach((button) => {
     button.addEventListener("click", () => {
-      if (study.picked !== null) return;
-      study.picked = Number(button.dataset.index);
-      if (study.picked === item.answer) study.correct += 1;
+      if (study.locked) return;
+      const index = Number(button.dataset.index);
+      if (!multi) {
+        study.picked = [index];
+        study.locked = true;
+        if (sameAnswers(study.picked, answers)) study.correct += 1;
+        render();
+        return;
+      }
+      const next = picked.includes(index) ? picked.filter((value) => value !== index) : picked.concat(index);
+      study.picked = next;
       render();
     });
   });
+  const check = document.getElementById("quiz-check");
+  if (check) {
+    check.addEventListener("click", () => {
+      study.locked = true;
+      if (sameAnswers(picked, answers)) study.correct += 1;
+      render();
+    });
+  }
   const next = document.getElementById("quiz-next");
   if (next) {
     next.addEventListener("click", () => {
       study.quiz += 1;
-      study.picked = null;
+      study.picked = [];
+      study.locked = false;
       render();
     });
   }

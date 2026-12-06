@@ -542,6 +542,11 @@ button {
   cursor: pointer;
 }
 
+.quiz-options .option.is-picked {
+  border-color: var(--teal-deep);
+  box-shadow: inset 0 0 0 1px var(--teal-deep);
+}
+
 .quiz-options .option.is-right {
   background: #e5f4ef;
   border-color: var(--teal);
@@ -550,6 +555,24 @@ button {
 .quiz-options .option.is-wrong {
   background: #f8ece6;
   border-color: #c45c26;
+}
+
+.theory {
+  margin-top: 16px;
+  padding: 16px 18px;
+  border-radius: 14px;
+  background: #f8ece6;
+  color: var(--ink);
+}
+
+.theory-kicker {
+  margin: 0 0 8px;
+  font-weight: 750;
+  color: #8a3d12;
+}
+
+.theory p {
+  margin: 0;
 }
 
 .result-score {
