@@ -17,6 +17,8 @@ const study = {
   correct: 0,
   ticket: null,
   block: "",
+  order: null,
+  repeats: new Set(),
 };
 
 let renderToken = 0;
@@ -78,6 +80,8 @@ function rememberScope(route) {
   study.correct = 0;
   study.ticket = null;
   study.block = "";
+  study.order = null;
+  study.repeats = new Set();
 }
 
 function drawNav(route, course, topic) {
@@ -302,6 +306,8 @@ function openStudyBlock(id) {
   study.flipped = false;
   study.trail = [];
   study.revealId = "";
+  study.order = null;
+  study.repeats = new Set();
   clearCardAnswer();
   study.quiz = 0;
   study.picked = [];
@@ -341,6 +347,46 @@ function drawBlockPicker(course, topic, materials, section) {
 function releaseDeck(known, deck) {
   deck.forEach((card) => known.delete(card.id));
   saveKnown(study.scope, known);
+  study.order = null;
+  study.repeats = new Set();
+}
+
+function ensureOrder(visible) {
+  const ids = visible.map((card) => card.id);
+  const idSet = new Set(ids);
+  if (!Array.isArray(study.order)) {
+    study.order = ids.slice();
+    study.card = 0;
+  } else {
+    const kept = study.order.filter((id) => idSet.has(id));
+    const keptSet = new Set(kept);
+    study.order = kept.concat(ids.filter((id) => !keptSet.has(id)));
+  }
+  if (study.revealId && idSet.has(study.revealId)) {
+    study.order = study.order.filter((id) => id !== study.revealId);
+    study.order.splice(Math.min(study.card, study.order.length), 0, study.revealId);
+    study.revealId = "";
+  }
+  if (!study.order.length) return null;
+  study.card = Math.min(Math.max(study.card, 0), study.order.length - 1);
+  return visible.find((card) => card.id === study.order[study.card]) || visible[0];
+}
+
+function buryCurrent() {
+  const order = study.order;
+  const pos = study.card;
+  const id = order[pos];
+  if (!id || order.length < 2) {
+    study.repeats.add(id);
+    return;
+  }
+  const rest = order.filter((_, index) => index !== pos);
+  const nextIndex = pos % rest.length;
+  const upcoming = rest.slice(nextIndex).concat(rest.slice(0, nextIndex));
+  upcoming.splice(Math.min(5, upcoming.length), 0, id);
+  study.order = upcoming;
+  study.card = 0;
+  study.repeats.add(id);
 }
 
 function drawCards(course, topic, materials, blockId) {
@@ -394,15 +440,10 @@ function drawCards(course, topic, materials, blockId) {
     });
     return;
   }
-  if (study.revealId) {
-    const revealed = visible.findIndex((card) => card.id === study.revealId);
-    if (revealed >= 0) study.card = revealed;
-    study.revealId = "";
-  }
-  const index = Math.min(study.card, visible.length - 1);
-  study.card = index;
-  const card = visible[index];
+  const card = ensureOrder(visible);
+  if (!card) return;
   const hiddenHere = deck.length - visible.length;
+  const again = study.repeats instanceof Set && study.repeats.has(card.id);
   const compact = card.front.length > 180 ? " is-compact" : "";
   const choice = Array.isArray(card.options) && card.options.length > 0;
   const answers = card.answers || [];
@@ -437,8 +478,8 @@ function drawCards(course, topic, materials, blockId) {
        </button>`;
   view.innerHTML = `
     ${back}
-    ${pageHead(block ? block.title : topic.title, "Карточки", choice ? (multi ? "Отметьте все верные варианты и нажмите «Проверить»." : "Выберите вариант. Сразу будет видно, верный он или нет.") : "Переверните карточку. «Знаю» скрывает её, «Не знаю» оставляет в колоде.")}
-    <p class="progress-label">${esc(card.topic || topic.title)} · ${index + 1} из ${visible.length}${hiddenHere ? ` · скрыто ${hiddenHere}` : ""}</p>
+    ${pageHead(block ? block.title : topic.title, "Карточки", choice ? (multi ? "Отметьте все верные варианты и нажмите «Проверить». «Не знаю» вернёт вопрос через несколько карточек." : "Выберите вариант. «Не знаю» вернёт этот вопрос через несколько карточек.") : "«Знаю» скрывает карточку. «Не знаю» вернёт её через несколько карточек.")}
+    <p class="progress-label">${esc(card.topic || topic.title)} · осталось ${visible.length}${again ? " · снова" : ""}${hiddenHere ? ` · скрыто ${hiddenHere}` : ""}</p>
     ${choiceBlock}
     <div class="row">
       <button class="btn" type="button" id="card-prev" ${study.trail.length ? "" : "disabled"}>Назад</button>
@@ -488,7 +529,7 @@ function drawCards(course, topic, materials, blockId) {
   });
   document.getElementById("card-miss").addEventListener("click", () => {
     study.trail.push(card.id);
-    study.card = (index + 1) % visible.length;
+    buryCurrent();
     study.flipped = false;
     clearCardAnswer();
     render();
@@ -497,9 +538,11 @@ function drawCards(course, topic, materials, blockId) {
     study.trail.push(card.id);
     known.add(card.id);
     saveKnown(study.scope, known);
+    if (study.repeats instanceof Set) study.repeats.delete(card.id);
+    study.order = (study.order || []).filter((id) => id !== card.id);
+    if (study.card >= study.order.length) study.card = 0;
     study.flipped = false;
     clearCardAnswer();
-    if (index >= visible.length - 1) study.card = 0;
     render();
   });
   const reset = document.getElementById("cards-reset");
