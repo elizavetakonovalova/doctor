@@ -637,6 +637,30 @@ button {
   line-height: 1.55;
 }
 
+.ticket-body {
+  padding: 4px 18px 18px 74px;
+}
+
+.ticket-body h2 {
+  margin: 18px 0 6px;
+  font-size: 18px;
+}
+
+.ticket-body p,
+.ticket-body li {
+  font-size: 17px;
+  line-height: 1.55;
+}
+
+.ticket-body ul {
+  margin: 8px 0 0;
+  padding-left: 1.2rem;
+}
+
+.ticket-body li + li {
+  margin-top: 6px;
+}
+
 @media (max-width: 800px) {
   .shell {
     grid-template-columns: 1fr;
@@ -668,5 +692,10 @@ button {
 
   .tiles {
     grid-template-columns: 1fr;
+  }
+
+  .ticket-body,
+  .ticket-answer {
+    padding-left: 18px;
   }
 }

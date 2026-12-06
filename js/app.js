@@ -664,6 +664,13 @@ function drawTests(course, topic, materials, blockId) {
   }
 }
 
+function ticketBody(ticket) {
+  if (Array.isArray(ticket.blocks) && ticket.blocks.length) {
+    return `<div class="ticket-body">${renderBlocks(ticket.blocks)}</div>`;
+  }
+  return `<p class="ticket-answer">${esc(ticket.answer || "")}</p>`;
+}
+
 function drawTickets(topic, materials) {
   if (!materials.tickets.length) {
     view.innerHTML = `
@@ -672,7 +679,7 @@ function drawTickets(topic, materials) {
     return;
   }
   view.innerHTML = `
-    ${pageHead(topic.title, "Билеты", "Сначала ответьте сами, потом откройте опору.")}
+    ${pageHead(topic.title, "Билеты", "Сначала ответьте сами, потом откройте схему и опору.")}
     <ol class="tickets">
       ${materials.tickets
         .map((ticket, index) => {
@@ -686,7 +693,7 @@ function drawTickets(topic, materials) {
                   <span class="ticket-meta">${esc(ticket.prompt)}</span>
                 </span>
               </button>
-              ${open ? `<p class="ticket-answer">${esc(ticket.answer)}</p>` : ""}
+              ${open ? ticketBody(ticket) : ""}
             </li>`;
         })
         .join("")}

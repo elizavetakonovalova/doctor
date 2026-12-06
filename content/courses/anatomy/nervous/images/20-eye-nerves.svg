@@ -1,0 +1,22 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="838" height="300" viewBox="0 0 838 300">
+<rect width='100%' height='100%' rx='18' fill='#f6f3ea'/>
+<text x='16' y='32' font-family='Manrope, system-ui, sans-serif' font-size='18' font-weight='700' fill='#1c2b2a'>III, IV и VI нервы</text>
+<g transform='translate(8,48)'>
+    <ellipse cx="115" cy="90" rx="70" ry="36" fill="#fff" stroke="#1f6f68" stroke-width="2"/>
+    <circle cx="115" cy="90" r="16" fill="#1f6f68"/>
+    <circle cx="115" cy="90" r="7" fill="#1c2b2a"/>
+    <text x="115" y="168" text-anchor="middle" font-size="12">глазное</text>
+    <text x="115" y="186" text-anchor="middle" font-size="12">яблоко</text>
+    </g>
+<rect x='250' y='52' width='280' height='100' rx='12' fill='#ffffff' stroke='#d9d2c4'/>
+<text x='262' y='74' font-family='Manrope, system-ui, sans-serif' font-size='14' font-weight='700' fill='#1f6f68'>Мышцы</text>
+<text x='262' y='94' font-family='Manrope, system-ui, sans-serif' font-size='13' fill='#1c2b2a'>III — большинство мышц и веко</text>
+<text x='262' y='110' font-family='Manrope, system-ui, sans-serif' font-size='13' fill='#1c2b2a'>IV — верхняя косая</text>
+<text x='262' y='126' font-family='Manrope, system-ui, sans-serif' font-size='13' fill='#1c2b2a'>VI — латеральная прямая</text>
+<rect x='542' y='52' width='280' height='100' rx='12' fill='#ffffff' stroke='#d9d2c4'/>
+<text x='554' y='74' font-family='Manrope, system-ui, sans-serif' font-size='14' font-weight='700' fill='#1f6f68'>Выход</text>
+<text x='554' y='94' font-family='Manrope, system-ui, sans-serif' font-size='13' fill='#1c2b2a'>все через верхнюю глазничную</text>
+<text x='554' y='110' font-family='Manrope, system-ui, sans-serif' font-size='13' fill='#1c2b2a'>щель</text>
+<text x='554' y='126' font-family='Manrope, system-ui, sans-serif' font-size='13' fill='#1c2b2a'>III из межножковой ямки</text>
+<text x='554' y='142' font-family='Manrope, system-ui, sans-serif' font-size='13' fill='#1c2b2a'>IV сзади среднего мозга</text>
+</svg>

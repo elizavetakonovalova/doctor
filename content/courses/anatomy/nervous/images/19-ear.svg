@@ -1,0 +1,21 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="838" height="300" viewBox="0 0 838 300">
+<rect width='100%' height='100%' rx='18' fill='#f6f3ea'/>
+<text x='16' y='32' font-family='Manrope, system-ui, sans-serif' font-size='18' font-weight='700' fill='#1c2b2a'>Слух и равновесие</text>
+<g transform='translate(8,48)'>
+    <path d="M70 70 q-10 -40 36 -46 q40 -6 48 30 q8 36 -10 48 q-16 12 -8 28 h-28 q-10 -20 4 -30 q16 -12 8 -28 q-10 -24 -28 -16 q-16 6 -22 14 z" fill="#efe6d6" stroke="#1f6f68" stroke-width="2"/>
+    <circle cx="150" cy="130" r="14" fill="#d7ebe7" stroke="#1f6f68"/>
+    <text x="115" y="190" text-anchor="middle" font-size="12">ухо</text>
+    </g>
+<rect x='250' y='52' width='280' height='116' rx='12' fill='#ffffff' stroke='#d9d2c4'/>
+<text x='262' y='74' font-family='Manrope, system-ui, sans-serif' font-size='14' font-weight='700' fill='#1f6f68'>Три части</text>
+<text x='262' y='94' font-family='Manrope, system-ui, sans-serif' font-size='13' fill='#1c2b2a'>наружное</text>
+<text x='262' y='110' font-family='Manrope, system-ui, sans-serif' font-size='13' fill='#1c2b2a'>среднее с косточками</text>
+<text x='262' y='126' font-family='Manrope, system-ui, sans-serif' font-size='13' fill='#1c2b2a'>внутреннее — улитка и каналы</text>
+<rect x='542' y='52' width='280' height='116' rx='12' fill='#ffffff' stroke='#d9d2c4'/>
+<text x='554' y='74' font-family='Manrope, system-ui, sans-serif' font-size='14' font-weight='700' fill='#1f6f68'>Пути</text>
+<text x='554' y='94' font-family='Manrope, system-ui, sans-serif' font-size='13' fill='#1c2b2a'>слух — медиальное коленчатое</text>
+<text x='554' y='110' font-family='Manrope, system-ui, sans-serif' font-size='13' fill='#1c2b2a'>тело</text>
+<text x='554' y='126' font-family='Manrope, system-ui, sans-serif' font-size='13' fill='#1c2b2a'>равновесие — вестибулярные ядра</text>
+<text x='554' y='142' font-family='Manrope, system-ui, sans-serif' font-size='13' fill='#1c2b2a'>оба входят через внутренний</text>
+<text x='554' y='158' font-family='Manrope, system-ui, sans-serif' font-size='13' fill='#1c2b2a'>слуховой проход</text>
+</svg>

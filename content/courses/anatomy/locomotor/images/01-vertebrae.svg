@@ -1,0 +1,28 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="838" height="300" viewBox="0 0 838 300">
+<rect width='100%' height='100%' rx='18' fill='#f6f3ea'/>
+<text x='16' y='32' font-family='Manrope, system-ui, sans-serif' font-size='18' font-weight='700' fill='#1c2b2a'>Позвонки разных отделов</text>
+<g transform='translate(8,48)'>
+    <rect x="70" y="36" width="90" height="36" rx="8" fill="#d7ebe7" stroke="#1f6f68"/>
+    <text x="115" y="58" text-anchor="middle" font-size="12">тело</text>
+    <path d="M70 72 h90 l14 28 h-118 z" fill="#efe6d6" stroke="#1f6f68"/>
+    <text x="115" y="96" text-anchor="middle" font-size="12">дуга</text>
+    <rect x="100" y="108" width="30" height="46" rx="6" fill="#c45c26" stroke="#8a3d12"/>
+    <text x="115" y="168" text-anchor="middle" font-size="12">остистый</text>
+    <rect x="28" y="78" width="36" height="16" rx="4" fill="#1f6f68"/>
+    <rect x="166" y="78" width="36" height="16" rx="4" fill="#1f6f68"/>
+    <text x="115" y="206" text-anchor="middle" font-size="12" fill="#1f6f68">поперечные</text>
+    </g>
+<rect x='250' y='52' width='280' height='116' rx='12' fill='#ffffff' stroke='#d9d2c4'/>
+<text x='262' y='74' font-family='Manrope, system-ui, sans-serif' font-size='14' font-weight='700' fill='#1f6f68'>Отделы</text>
+<text x='262' y='94' font-family='Manrope, system-ui, sans-serif' font-size='13' fill='#1c2b2a'>шейный C1–C7</text>
+<text x='262' y='110' font-family='Manrope, system-ui, sans-serif' font-size='13' fill='#1c2b2a'>грудной T1–T12</text>
+<text x='262' y='126' font-family='Manrope, system-ui, sans-serif' font-size='13' fill='#1c2b2a'>поясничный L1–L5</text>
+<text x='262' y='142' font-family='Manrope, system-ui, sans-serif' font-size='13' fill='#1c2b2a'>крестец и копчик</text>
+<rect x='542' y='52' width='280' height='116' rx='12' fill='#ffffff' stroke='#d9d2c4'/>
+<text x='554' y='74' font-family='Manrope, system-ui, sans-serif' font-size='14' font-weight='700' fill='#1f6f68'>Что запомнить</text>
+<text x='554' y='94' font-family='Manrope, system-ui, sans-serif' font-size='13' fill='#1c2b2a'>отверстие поперечного отростка —</text>
+<text x='554' y='110' font-family='Manrope, system-ui, sans-serif' font-size='13' fill='#1c2b2a'>шея</text>
+<text x='554' y='126' font-family='Manrope, system-ui, sans-serif' font-size='13' fill='#1c2b2a'>рёберные ямки — грудь</text>
+<text x='554' y='142' font-family='Manrope, system-ui, sans-serif' font-size='13' fill='#1c2b2a'>массивное тело — поясница</text>
+<text x='554' y='158' font-family='Manrope, system-ui, sans-serif' font-size='13' fill='#1c2b2a'>зуб у осевого, кольцо у атланта</text>
+</svg>

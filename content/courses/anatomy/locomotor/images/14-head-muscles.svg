@@ -1,0 +1,18 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="838" height="300" viewBox="0 0 838 300">
+<rect width='100%' height='100%' rx='18' fill='#f6f3ea'/>
+<text x='16' y='32' font-family='Manrope, system-ui, sans-serif' font-size='18' font-weight='700' fill='#1c2b2a'>Мышцы головы</text>
+<g transform='translate(8,48)'>
+    <path d="M115 30 q40 30 28 70 q-8 36 -28 48 q-20 -12 -28 -48 q-12 -40 28 -70 z" fill="#e7b7a4" stroke="#8a3d12" stroke-width="2"/>
+    <path d="M115 148 v36" stroke="#1f6f68" stroke-width="4"/>
+    <text x="115" y="204" text-anchor="middle" font-size="12">брюшко</text>
+    </g>
+<rect x='250' y='52' width='280' height='84' rx='12' fill='#ffffff' stroke='#d9d2c4'/>
+<text x='262' y='74' font-family='Manrope, system-ui, sans-serif' font-size='14' font-weight='700' fill='#1f6f68'>Две группы</text>
+<text x='262' y='94' font-family='Manrope, system-ui, sans-serif' font-size='13' fill='#1c2b2a'>мимические — лицевой нерв</text>
+<text x='262' y='110' font-family='Manrope, system-ui, sans-serif' font-size='13' fill='#1c2b2a'>жевательные — V3</text>
+<rect x='542' y='52' width='280' height='84' rx='12' fill='#ffffff' stroke='#d9d2c4'/>
+<text x='554' y='74' font-family='Manrope, system-ui, sans-serif' font-size='14' font-weight='700' fill='#1f6f68'>Жевательные</text>
+<text x='554' y='94' font-family='Manrope, system-ui, sans-serif' font-size='13' fill='#1c2b2a'>височная</text>
+<text x='554' y='110' font-family='Manrope, system-ui, sans-serif' font-size='13' fill='#1c2b2a'>жевательная</text>
+<text x='554' y='126' font-family='Manrope, system-ui, sans-serif' font-size='13' fill='#1c2b2a'>две крыловидные</text>
+</svg>

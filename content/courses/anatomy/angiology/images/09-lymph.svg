@@ -1,0 +1,19 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="838" height="300" viewBox="0 0 838 300">
+<rect width='100%' height='100%' rx='18' fill='#f6f3ea'/>
+<text x='16' y='32' font-family='Manrope, system-ui, sans-serif' font-size='18' font-weight='700' fill='#1c2b2a'>Лимфатическая система</text>
+<g transform='translate(8,48)'>
+    <path d="M115 28 v150" stroke="#c45c26" stroke-width="8" stroke-linecap="round"/>
+    <path d="M115 70 l-36 28 M115 100 l36 24 M115 130 l-28 22" stroke="#1f6f68" stroke-width="4" stroke-linecap="round"/>
+    <text x="115" y="204" text-anchor="middle" font-size="12">ствол и ветви</text>
+    </g>
+<rect x='250' y='52' width='280' height='100' rx='12' fill='#ffffff' stroke='#d9d2c4'/>
+<text x='262' y='74' font-family='Manrope, system-ui, sans-serif' font-size='14' font-weight='700' fill='#1f6f68'>Звенья</text>
+<text x='262' y='94' font-family='Manrope, system-ui, sans-serif' font-size='13' fill='#1c2b2a'>капилляр слепой</text>
+<text x='262' y='110' font-family='Manrope, system-ui, sans-serif' font-size='13' fill='#1c2b2a'>сосуд с клапанами</text>
+<text x='262' y='126' font-family='Manrope, system-ui, sans-serif' font-size='13' fill='#1c2b2a'>ствол</text>
+<text x='262' y='142' font-family='Manrope, system-ui, sans-serif' font-size='13' fill='#1c2b2a'>проток</text>
+<rect x='542' y='52' width='280' height='100' rx='12' fill='#ffffff' stroke='#d9d2c4'/>
+<text x='554' y='74' font-family='Manrope, system-ui, sans-serif' font-size='14' font-weight='700' fill='#1f6f68'>Куда впадает</text>
+<text x='554' y='94' font-family='Manrope, system-ui, sans-serif' font-size='13' fill='#1c2b2a'>грудной — левый венозный угол</text>
+<text x='554' y='110' font-family='Manrope, system-ui, sans-serif' font-size='13' fill='#1c2b2a'>правый проток — правый угол</text>
+</svg>
